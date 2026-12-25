@@ -243,7 +243,14 @@ Detailed test cases and bugs caught during testing are documented in [`docs/test
 
 ## 12. Screenshots
 
-_Pending — add captured screenshots to `docs/screenshots/` and reference them here once saved._
+### CodeZero (`frigga.code0`) Engineering Review in VS Code
+![CodeZero VS Code session inside cloudops-incident-manager](./docs/screenshots/codezero-session.jpg)
+
+![CodeZero Final Engineering Review summary and verdict](./docs/screenshots/codezero-review-summary.png)
+
+![CodeZero recommended improvements and file references](./docs/screenshots/codezero-review-recommendations.png)
+
+_Additional live web app UI screenshots can be placed in `docs/screenshots/` and added here._
 
 ---
 

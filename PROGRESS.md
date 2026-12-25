@@ -58,7 +58,7 @@ Last updated: December 25, 2026
 - [x] Task 4 — Authentication and authorization security review
 - [x] Task 5 — Automated API test generation and debugging (suite expanded to **39 backend + 9 frontend = 48 passing tests**)
 - [x] Recorded real CodeZero prompts, findings, independent verification, and outcomes in `docs/code0-experience.md` and `README.md`.
-- [ ] Optional: capture screenshots of the CodeZero review session into `docs/screenshots/`.
+- [x] Captured and committed CodeZero review screenshots in `docs/screenshots/`.
 
 ### Interactive Visual Review & Screenshots
 - [ ] Open `http://localhost:5173` locally in Chrome (or approve remote debugging prompt for automated browser QA) to visually review dark/light themes, mobile drawer, and capture screenshots into `docs/screenshots/`.
