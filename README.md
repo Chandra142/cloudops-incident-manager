@@ -2,6 +2,13 @@
 
 CloudOps is a centralized full-stack **MERN** incident management platform built for cloud infrastructure, DevOps, and SRE teams as a technical assessment project for **Frigga Cloud Labs**.
 
+### Live Demo
+- **Frontend (Vercel):** https://cloudops-incident-manager.vercel.app/
+- **Backend API (Render):** https://cloudops-incident-manager-4.onrender.com/api/v1
+- **Health Check:** https://cloudops-incident-manager-4.onrender.com/api/v1/health *(verified `200 ok`, `database: "connected"`)*
+
+> *Note: Render's free tier sleeps after ~15 minutes of inactivity, so the first request after idle may take 30–60 seconds to wake up.*
+
 It models an end-to-end production incident response workflow — reporting, prioritizing, assigning, investigating, commenting, resolving, reopening, and auditing incidents — with real MongoDB aggregations, role-based access control, and automated tests.
 
 ---
@@ -242,7 +249,7 @@ _Pending — add captured screenshots to `docs/screenshots/` and reference them 
 
 ## 13. Deployment Instructions
 
-> **Status:** Deployment configuration files are prepared; live cloud deployments have **not** been created or verified yet.
+> **Status:** Deployed and health-verified on **MongoDB Atlas**, **Render** (`https://cloudops-incident-manager-4.onrender.com`), and **Vercel** (`https://cloudops-incident-manager.vercel.app/`).
 
 ### Database (MongoDB Atlas)
 1. Create an Atlas cluster and database user.
@@ -255,14 +262,15 @@ _Pending — add captured screenshots to `docs/screenshots/` and reference them 
 - Build command: `npm ci`
 - Start command: `npm start`
 - Health check path: `/api/v1/health`
-- Set `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` (`>= 32` chars), `CLIENT_URL=https://<your-vercel-app>.vercel.app`, and `COOKIE_SAME_SITE=none`.
+- Set `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` (`>= 32` chars), `CLIENT_URL=https://cloudops-incident-manager.vercel.app`, and `COOKIE_SAME_SITE=none`.
 
 ### Frontend (Vercel)
-- SPA rewrite and security headers included in [`client/vercel.json`](./client/vercel.json).
+- API proxy rewrite (`/api/v1/:path*` → Render), SPA rewrite, and security headers are included in [`client/vercel.json`](./client/vercel.json).
+- Proxying `/api/v1/*` through Vercel keeps session cookies **first-party / same-origin**, preventing third-party cookie blocking in Chrome, Safari, Brave, and Incognito.
 - Root directory: `client`
 - Build command: `npm run build`
 - Output directory: `dist`
-- Set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1`.
+- Set `VITE_API_BASE_URL=/api/v1` (type: **Config**).
 
 ### Deployment Troubleshooting
 - **Cookies not persisting in production:** Ensure HTTPS is enabled on both domains, `COOKIE_SAME_SITE=none`, `NODE_ENV=production`, and `CLIENT_URL` matches the exact Vercel origin (no trailing slash).
