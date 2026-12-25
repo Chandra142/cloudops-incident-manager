@@ -1,0 +1,27 @@
+{
+  "name": "cloudops-incident-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudOps — Cloud Incident Management System (MERN Stack)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n server,client -c blue,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test && npm --prefix client run test",
+    "test:server": "npm --prefix server run test",
+    "test:client": "npm --prefix client run test",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "lint:fix": "npm --prefix server run lint:fix && npm --prefix client run lint:fix",
+    "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"client/tests/**/*.{js,jsx}\" \"server/src/**/*.js\" \"server/scripts/**/*.js\" \"server/tests/**/*.js\"",
+    "format:check": "prettier --check \"client/src/**/*.{js,jsx,css}\" \"client/tests/**/*.{js,jsx}\" \"server/src/**/*.js\" \"server/scripts/**/*.js\" \"server/tests/**/*.js\"",
+    "seed": "npm --prefix server run seed",
+    "create-admin": "npm --prefix server run create-admin"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3"
+  }
+}
