@@ -1,8 +1,8 @@
 import { badRequest } from '../utils/AppError.js';
 
-function formatZodIssues(error) {
+function formatZodIssues(error, source) {
   return error.issues.map((issue) => ({
-    field: issue.path.join('.') || 'body',
+    field: issue.path.join('.') || source,
     message: issue.message,
   }));
 }
@@ -19,7 +19,11 @@ export function validate({ body, query, params } = {}) {
       const result = params.safeParse(req.params);
       if (!result.success) {
         return next(
-          badRequest('Invalid route parameters', 'VALIDATION_ERROR', formatZodIssues(result.error))
+          badRequest(
+            'Invalid route parameters',
+            'VALIDATION_ERROR',
+            formatZodIssues(result.error, 'params')
+          )
         );
       }
       req.validated.params = result.data;
@@ -29,7 +33,11 @@ export function validate({ body, query, params } = {}) {
       const result = query.safeParse(req.query);
       if (!result.success) {
         return next(
-          badRequest('Invalid query parameters', 'VALIDATION_ERROR', formatZodIssues(result.error))
+          badRequest(
+            'Invalid query parameters',
+            'VALIDATION_ERROR',
+            formatZodIssues(result.error, 'query')
+          )
         );
       }
       req.validated.query = result.data;
@@ -39,7 +47,7 @@ export function validate({ body, query, params } = {}) {
       const result = body.safeParse(req.body);
       if (!result.success) {
         return next(
-          badRequest('Validation failed', 'VALIDATION_ERROR', formatZodIssues(result.error))
+          badRequest('Validation failed', 'VALIDATION_ERROR', formatZodIssues(result.error, 'body'))
         );
       }
       req.validated.body = result.data;

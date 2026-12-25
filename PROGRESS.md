@@ -52,12 +52,13 @@ Last updated: December 25, 2026
 ## Remaining Tasks (Require Developer Action)
 
 ### Mandatory Code0 VS Code Extension Activities (`frigga.code0`)
-- [ ] Task 1 — MongoDB incident schema review and optimization (`docs/CODE0_TASKS.md`)
-- [ ] Task 2 — Express incident validation middleware review and improvement
-- [ ] Task 3 — React incident form refactoring and accessibility review
-- [ ] Task 4 — Authentication and authorization security review
-- [ ] Task 5 — Automated API test generation and debugging
-- [ ] Record real prompts, outputs, verification notes, and optional screenshots in `docs/code0-experience.md`.
+- [x] Task 1 — MongoDB incident schema review and optimization (`docs/code0-experience.md`)
+- [x] Task 2 — Express incident validation middleware review and improvement
+- [x] Task 3 — React incident form refactoring and accessibility review
+- [x] Task 4 — Authentication and authorization security review
+- [x] Task 5 — Automated API test generation and debugging (suite expanded to **39 backend + 9 frontend = 48 passing tests**)
+- [x] Recorded real CodeZero prompts, findings, independent verification, and outcomes in `docs/code0-experience.md` and `README.md`.
+- [ ] Optional: capture screenshots of the CodeZero review session into `docs/screenshots/`.
 
 ### Interactive Visual Review & Screenshots
 - [ ] Open `http://localhost:5173` locally in Chrome (or approve remote debugging prompt for automated browser QA) to visually review dark/light themes, mobile drawer, and capture screenshots into `docs/screenshots/`.

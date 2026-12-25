@@ -220,4 +220,34 @@ describe('Search, Filtering, Analytics & Health API', () => {
       spy.mockRestore();
     }
   });
+
+  it('includes the entire UTC YYYY-MM-DD endDate and excludes the following day', async () => {
+    const base = {
+      title: 'Date inclusivity regression check',
+      description: 'Testing UTC end-of-day inclusivity on date-only filters.',
+      severity: 'high',
+      category: 'database_outage',
+      affectedService: 'orders-db',
+      reportedBy: engUser._id,
+    };
+
+    await Incident.create([
+      { ...base, incidentId: 'INC-2001', createdAt: new Date('2026-06-15T00:00:00.000Z') },
+      { ...base, incidentId: 'INC-2002', createdAt: new Date('2026-06-15T23:59:59.999Z') },
+      { ...base, incidentId: 'INC-2003', createdAt: new Date('2026-06-16T00:00:00.000Z') },
+    ]);
+
+    const res = await request(app)
+      .get('/api/v1/incidents?startDate=2026-06-15&endDate=2026-06-15')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.meta.total).toBe(2);
+    expect(res.body.data.map((i) => i.incidentId).sort()).toEqual(['INC-2001', 'INC-2002']);
+
+    const sev = await request(app)
+      .get('/api/v1/analytics/severity?startDate=2026-06-15&endDate=2026-06-15')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(sev.status).toBe(200);
+    expect(sev.body.data.total).toBe(2);
+  });
 });

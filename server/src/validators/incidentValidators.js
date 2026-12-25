@@ -97,25 +97,41 @@ const dateQuerySchema = z
   })
   .optional();
 
-export const listIncidentsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-  search: z.string().trim().max(120).optional(),
-  severity: z.enum(SEVERITY_VALUES).optional(),
-  status: z.enum(STATUS_VALUES).optional(),
-  category: z.enum(CATEGORY_VALUES).optional(),
-  assignedTo: z
-    .string()
-    .trim()
-    .refine((val) => val === 'unassigned' || isValidObjectId(val), {
-      message: 'assignedTo must be "unassigned" or a valid user ID',
-    })
-    .optional(),
-  affectedService: z.string().trim().max(100).optional(),
-  startDate: dateQuerySchema,
-  endDate: dateQuerySchema,
-  sortBy: z
-    .enum(['createdAt', 'updatedAt', 'severity', 'status', 'incidentId', 'title'])
-    .default('createdAt'),
-  sortOrder: z.enum(['asc', 'desc']).default('desc'),
-});
+export const listIncidentsQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+    search: z.string().trim().max(120).optional(),
+    severity: z.enum(SEVERITY_VALUES).optional(),
+    status: z.enum(STATUS_VALUES).optional(),
+    category: z.enum(CATEGORY_VALUES).optional(),
+    assignedTo: z
+      .string()
+      .trim()
+      .refine((val) => val === 'unassigned' || isValidObjectId(val), {
+        message: 'assignedTo must be "unassigned" or a valid user ID',
+      })
+      .optional(),
+    affectedService: z.string().trim().max(100).optional(),
+    startDate: dateQuerySchema,
+    endDate: dateQuerySchema,
+    sortBy: z
+      .enum(['createdAt', 'updatedAt', 'severity', 'status', 'incidentId', 'title'])
+      .default('createdAt'),
+    sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.startDate || !data.endDate) return;
+    const start = new Date(data.startDate);
+    const end = new Date(data.endDate);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data.endDate)) {
+      end.setUTCHours(23, 59, 59, 999);
+    }
+    if (start > end) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be on or after start date',
+      });
+    }
+  });

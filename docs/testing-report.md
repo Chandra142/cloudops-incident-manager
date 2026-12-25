@@ -16,14 +16,14 @@ All results below were obtained by **actually executing** the automated test sui
 |---|---|---|
 | Backend ESLint | `npm --prefix server run lint` | **Passed** (0 errors, 0 warnings) |
 | Frontend ESLint | `npm --prefix client run lint` | **Passed** (0 errors, 0 warnings) |
-| Backend Tests | `npm --prefix server run test` | **Passed** (3 files, **31/31 tests passed**) |
-| Frontend Tests | `npm --prefix client run test` | **Passed** (2 files, **8/8 tests passed**) |
+| Backend Tests | `npm --prefix server run test` | **Passed** (3 files, **39/39 tests passed**) |
+| Frontend Tests | `npm --prefix client run test` | **Passed** (2 files, **9/9 tests passed**) |
 | Frontend Production Build | `npm --prefix client run build` | **Passed** (`vite build` succeeded) |
 | Seed Repeatability | `npm --prefix server run seed` (run twice) | **Passed** (14 incidents, 4 demo accounts; second run skipped duplicates cleanly) |
 
 ## 3. Backend Test Scenarios (`server/tests/`)
 
-### `tests/auth.test.js` (11 tests — All Passed)
+### `tests/auth.test.js` (13 tests — All Passed)
 
 | Scenario | Expected Behavior | Actual Result |
 |---|---|---|
@@ -38,8 +38,10 @@ All results below were obtained by **actually executing** the automated test sui
 | RBAC on assign/delete | `403` when an `engineer` attempts assign or delete | Passed |
 | NoSQL operator injection (`?severity[$ne]=low`) | `400 INVALID_INPUT` | Passed |
 | Profile update & role-tampering prevention | `200`, updates `name` while keeping `role: 'engineer'` | Passed |
+| Password change with wrong `currentPassword` | `400 INVALID_CURRENT_PASSWORD`, original password still works | Passed |
+| Password change with correct `currentPassword` | `200`, omits `passwordHash`, old fails `401`, new succeeds `200` | Passed |
 
-### `tests/incidents.test.js` (13 tests — All Passed)
+### `tests/incidents.test.js` (18 tests — All Passed)
 
 | Scenario | Expected Behavior | Actual Result |
 |---|---|---|
@@ -56,8 +58,13 @@ All results below were obtained by **actually executing** the automated test sui
 | Admin delete with cascade cleanup | `200`, subsequent GET returns `404` | Passed |
 | Excessive pagination limit (`limit=500`) & invalid create | `400 VALIDATION_ERROR` | Passed |
 | Non-admin assigning to another user on creation | `403 FORBIDDEN` | Passed |
+| Close resolved incident & reopen closed incident | `200`, sets `closedAt`, reopen increments `reopenCount`, clears timestamps, logs all 3 events | Passed |
+| 500-char reopen reason (CodeZero Bug #2 regression) | `200`, `ActivityLog.summary` stays `<= 500` chars with no partial update | Passed |
+| Malformed / nonexistent / inactive assignee | `400 VALIDATION_ERROR` or `INVALID_ASSIGNEE` | Passed |
+| `assignedTo` + `sortBy=severity` (CodeZero Bug #1 regression) | `200`, `meta.total: 2`, returns both docs sorted `critical` → `low` | Passed |
+| Inverted date range & excessive `page` (`50000`) | `400` with `endDate` detail and `VALIDATION_ERROR` | Passed |
 
-### `tests/analytics.test.js` (7 tests — All Passed)
+### `tests/analytics.test.js` (8 tests — All Passed)
 
 | Scenario | Expected Behavior | Actual Result |
 |---|---|---|
@@ -68,12 +75,14 @@ All results below were obtained by **actually executing** the automated test sui
 | Health endpoint (connected) | `200`, `status: 'ok'`, `database: 'connected'` | Passed |
 | Database query failure handling | `500 INTERNAL_ERROR` structured JSON response | Passed |
 | Health endpoint (disconnected) | `503`, `status: 'degraded'` | Passed |
+| UTC `YYYY-MM-DD` `endDate` inclusivity | Includes `23:59:59.999Z` and excludes next day `00:00:00.000Z` across `/incidents` and `/analytics/severity` | Passed |
 
 ## 4. Frontend Test Scenarios (`client/tests/`)
 
-### `tests/components.test.jsx` (5 tests — All Passed)
+### `tests/components.test.jsx` (6 tests — All Passed)
 - Renders `SeverityBadge`, `StatusBadge`, and `RoleBadge` labels consistently.
-- Validates `IncidentForm` required lengths and blocks empty submission.
+- Validates `IncidentForm` required lengths, `aria-invalid`, and `aria-describedby` links while blocking empty submission.
+- Updates live character counts in `IncidentForm` as users type.
 - Submits valid `IncidentForm` payloads cleanly.
 - Renders `EmptyState` title and description.
 - `ProtectedRoute` redirects unauthenticated users to `/login`.
@@ -90,6 +99,9 @@ All results below were obtained by **actually executing** the automated test sui
 3. **Disconnected health test cleanup (`server/tests/analytics.test.js`)**: Overwriting `mongoose.connection.readyState` with a data property broke `mongoose.disconnect()`. Switched to `vi.spyOn(mongoose.connection, 'readyState', 'get')`.
 4. **Client ESLint JSX rule (`client/eslint.config.js`)**: Configured `varsIgnorePattern: '^[A-Z_]'` and `argsIgnorePattern: '^(_|[A-Z])'` so JSX component identifiers are recognized without unused-var false positives.
 5. **Infinite `<Navigate>` loop in `ProtectedRoute` unit test (`client/tests/components.test.jsx`)**: Wrapped `<ProtectedRoute>` inside `<Routes>` alongside a `/login` route.
+6. **`assignedTo` aggregation casting bug (`server/src/services/incidentService.js`, caught by CodeZero)**: Cast `assignedTo` to `ObjectId` so `assignedTo + sortBy=severity` returns matching records instead of `[]`.
+7. **Reopen `ActivityLog.summary` overflow (`server/src/services/incidentService.js`, caught by CodeZero)**: Bounded reopen activity summary to `<= 500` chars so 500-char reopen reasons never trigger a post-save `ValidationError`.
+8. **Validation, CSRF hex buffer & form accessibility refinements (caught by CodeZero)**: Fixed `formatZodIssues` source fallback, added `page.max(10000)` and `startDate <= endDate` check, validated 48-char hex buffers before `crypto.timingSafeEqual`, and upgraded `IncidentForm` with `aria-invalid`/`aria-describedby`/live counters/error contrast.
 
 ## 6. Known Testing Limitations & Dependency Audit Notes
 

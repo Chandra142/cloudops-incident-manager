@@ -9,6 +9,8 @@ const incidentSchema = new mongoose.Schema(
       unique: true,
       uppercase: true,
       trim: true,
+      match: [/^INC-\d+$/, 'Incident identifier must match INC-<digits>'],
+      immutable: true,
     },
     title: {
       type: String,
@@ -107,11 +109,13 @@ const incidentSchema = new mongoose.Schema(
 );
 
 // Compound & single-field indexes supporting filtered pagination, sorting, and analytics
+incidentSchema.index({ createdAt: -1, _id: -1 });
+incidentSchema.index({ status: 1, createdAt: -1, _id: -1 });
+incidentSchema.index({ assignedTo: 1, createdAt: -1, _id: -1 });
 incidentSchema.index({ status: 1, severity: 1, createdAt: -1 });
 incidentSchema.index({ assignedTo: 1, status: 1 });
 incidentSchema.index({ category: 1, createdAt: -1 });
 incidentSchema.index({ affectedService: 1 });
-incidentSchema.index({ createdAt: -1 });
 incidentSchema.index({ resolvedAt: 1 });
 incidentSchema.index({ title: 'text', incidentId: 'text', affectedService: 'text' });
 

@@ -307,4 +307,147 @@ describe('Incident Lifecycle, Permissions & Activity API', () => {
       });
     expect(res.status).toBe(403);
   });
+
+  it('closes a resolved incident and reopens a closed incident with audit trail', async () => {
+    const created = (await createSampleIncident(adminToken)).body.data;
+
+    const resolved = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'resolved',
+        resolutionNotes: 'Restored database connectivity and verified failover health.',
+      });
+    expect(resolved.status).toBe(200);
+
+    const closed = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'closed' });
+    expect(closed.status).toBe(200);
+    expect(closed.body.data.status).toBe('closed');
+    expect(closed.body.data.closedAt).toBeTruthy();
+
+    const reopened = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'open',
+        reason: 'Monitoring detected recurring connection drops.',
+      });
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.data.status).toBe('open');
+    expect(reopened.body.data.reopenCount).toBe(1);
+    expect(reopened.body.data.resolvedAt).toBeNull();
+    expect(reopened.body.data.closedAt).toBeNull();
+
+    const activityRes = await request(app)
+      .get(`/api/v1/incidents/${created.incidentId}/activity`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(activityRes.body.data.map((item) => item.action)).toEqual(
+      expect.arrayContaining(['incident_resolved', 'incident_closed', 'incident_reopened'])
+    );
+  });
+
+  it('handles a 500-character reopen reason without ActivityLog summary overflow', async () => {
+    const created = (await createSampleIncident(adminToken)).body.data;
+
+    await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'resolved',
+        resolutionNotes: 'Initial mitigation applied and verified cleanly.',
+      });
+
+    const reopened = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'investigating',
+        reason: 'R'.repeat(500),
+      });
+
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.data.status).toBe('investigating');
+
+    const activityRes = await request(app)
+      .get(`/api/v1/incidents/${created.incidentId}/activity`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    const reopenEntry = activityRes.body.data.find((a) => a.action === 'incident_reopened');
+    expect(reopenEntry).toBeDefined();
+    expect(reopenEntry.summary.length).toBeLessThanOrEqual(500);
+  });
+
+  it('rejects malformed, nonexistent, and inactive assignees', async () => {
+    const created = (await createSampleIncident(adminToken)).body.data;
+
+    const malformed = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/assign`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ assignedTo: 'invalid-id' });
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error.code).toBe('VALIDATION_ERROR');
+
+    const nonexistent = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/assign`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ assignedTo: '507f1f77bcf86cd799439011' });
+    expect(nonexistent.status).toBe(400);
+    expect(nonexistent.body.error.code).toBe('INVALID_ASSIGNEE');
+
+    const inactive = await createUserDirectly({ email: 'inactive@cloudops.test' });
+    inactive.isActive = false;
+    await inactive.save();
+
+    const inactiveRes = await request(app)
+      .patch(`/api/v1/incidents/${created.incidentId}/assign`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ assignedTo: inactive._id.toString() });
+    expect(inactiveRes.status).toBe(400);
+    expect(inactiveRes.body.error.code).toBe('INVALID_ASSIGNEE');
+  });
+
+  it('returns matching incidents when combining assignedTo filter with sortBy=severity', async () => {
+    await createSampleIncident(adminToken, {
+      title: 'Assigned low alert',
+      severity: 'low',
+      assignedTo: eng1User._id.toString(),
+    });
+    await createSampleIncident(adminToken, {
+      title: 'Assigned critical alert',
+      severity: 'critical',
+      assignedTo: eng1User._id.toString(),
+    });
+    await createSampleIncident(adminToken, {
+      title: 'Unassigned high alert',
+      severity: 'high',
+    });
+
+    const res = await request(app)
+      .get(`/api/v1/incidents?assignedTo=${eng1User._id.toString()}&sortBy=severity&sortOrder=desc`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.meta.total).toBe(2);
+    expect(res.body.data).toHaveLength(2);
+    expect(res.body.data[0].severity).toBe('critical');
+    expect(res.body.data[1].severity).toBe('low');
+  });
+
+  it('rejects inverted date ranges and excessive page numbers', async () => {
+    const inverted = await request(app)
+      .get('/api/v1/incidents?startDate=2026-06-20&endDate=2026-06-10')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(inverted.status).toBe(400);
+    expect(inverted.body.error.details).toContainEqual(
+      expect.objectContaining({ field: 'endDate' })
+    );
+
+    const tooDeep = await request(app)
+      .get('/api/v1/incidents?page=50000')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(tooDeep.status).toBe(400);
+    expect(tooDeep.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });

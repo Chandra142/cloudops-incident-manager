@@ -196,4 +196,47 @@ describe('Authentication & Authorization API', () => {
     expect(res.body.data.name).toBe('Updated Engineer');
     expect(res.body.data.role).toBe(ROLES.ENGINEER);
   });
+
+  it('rejects password change with an incorrect currentPassword', async () => {
+    const email = 'wrong-pw@cloudops.test';
+    await createUserDirectly({ email });
+    const session = await loginAndGetToken(email);
+
+    const res = await request(app)
+      .patch('/api/v1/users/me')
+      .set('Authorization', `Bearer ${session.token}`)
+      .send({
+        currentPassword: 'WrongPassword1',
+        newPassword: 'UpdatedPassword2',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_CURRENT_PASSWORD');
+
+    const stillWorks = await loginAndGetToken(email, 'Password123');
+    expect(stillWorks.response.status).toBe(200);
+  });
+
+  it('changes password when currentPassword is correct and omits passwordHash', async () => {
+    const email = 'right-pw@cloudops.test';
+    await createUserDirectly({ email });
+    const session = await loginAndGetToken(email);
+
+    const res = await request(app)
+      .patch('/api/v1/users/me')
+      .set('Authorization', `Bearer ${session.token}`)
+      .send({
+        currentPassword: 'Password123',
+        newPassword: 'UpdatedPassword2',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.passwordHash).toBeUndefined();
+
+    const oldLogin = await loginAndGetToken(email, 'Password123');
+    expect(oldLogin.response.status).toBe(401);
+
+    const newLogin = await loginAndGetToken(email, 'UpdatedPassword2');
+    expect(newLogin.response.status).toBe(200);
+  });
 });

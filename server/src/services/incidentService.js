@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { ActivityLog, Comment, Counter, Incident, User } from '../models/index.js';
 import { badRequest, forbidden, notFound } from '../utils/AppError.js';
 import {
@@ -81,7 +82,10 @@ function buildIncidentFilter(queryParams) {
     filter.affectedService = new RegExp(escapeRegex(queryParams.affectedService), 'i');
   }
   if (queryParams.assignedTo) {
-    filter.assignedTo = queryParams.assignedTo === 'unassigned' ? null : queryParams.assignedTo;
+    filter.assignedTo =
+      queryParams.assignedTo === 'unassigned'
+        ? null
+        : new mongoose.Types.ObjectId(queryParams.assignedTo);
   }
   if (queryParams.startDate || queryParams.endDate) {
     filter.createdAt = {};
@@ -130,7 +134,7 @@ export async function listIncidents(queryParams) {
           },
         },
       },
-      { $sort: { severityRank: direction, createdAt: -1 } },
+      { $sort: { severityRank: direction, createdAt: -1, _id: -1 } },
       { $skip: skip },
       { $limit: limit },
       { $project: { _id: 1 } },
@@ -341,9 +345,10 @@ export async function updateIncidentStatus(
     summary = 'Closed resolved incident';
   } else if (isReopening) {
     action = ACTIVITY_ACTIONS.INCIDENT_REOPENED;
-    summary = reason
+    const rawSummary = reason
       ? `Reopened incident to ${STATUS_LABELS[nextStatus]}: ${reason}`
       : `Reopened incident from ${STATUS_LABELS[currentStatus]} to ${STATUS_LABELS[nextStatus]}`;
+    summary = rawSummary.length > 500 ? `${rawSummary.slice(0, 497)}...` : rawSummary;
   }
 
   await recordActivity({

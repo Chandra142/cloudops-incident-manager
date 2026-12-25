@@ -232,8 +232,8 @@ npm run build
 ### Latest Verified Results
 - Backend ESLint: **Passed** (0 errors, 0 warnings)
 - Frontend ESLint: **Passed** (0 errors, 0 warnings)
-- Backend API Tests (`server/tests/`): **31 / 31 passed** across 3 files
-- Frontend Tests (`client/tests/`): **8 / 8 passed** across 2 files
+- Backend API Tests (`server/tests/`): **39 / 39 passed** across 3 files (`incidents`: 18, `auth`: 13, `analytics`: 8)
+- Frontend Tests (`client/tests/`): **9 / 9 passed** across 2 files (`components`: 6, `authAndUtils`: 3)
 - Frontend Production Build (`vite build`): **Passed**
 - Code coverage percentage: _Not yet measured._
 
@@ -281,8 +281,15 @@ _Pending — add captured screenshots to `docs/screenshots/` and reference them 
 
 ## 14. AI Development Experience & Mandatory Code0 Activities
 
-- Core scaffolding, backend/frontend implementation, automated tests, and documentation were developed iteratively and verified by running ESLint, Vitest, Supertest, React Testing Library, `vite build`, and local MongoDB seeding.
-- **Mandatory Code0 VS Code extension (`frigga.code0`) activities**: Five focused tasks are defined in [`docs/CODE0_TASKS.md`](./docs/CODE0_TASKS.md) and tracked honestly as **Pending** in [`docs/code0-experience.md`](./docs/code0-experience.md) until completed personally by the developer.
+- Core scaffolding, backend/frontend implementation, automated tests, and documentation were developed iteratively and verified by running ESLint, Vitest, Supertest, React Testing Library, `vite build`, live local seeding, and live Vercel/Render/Atlas E2E checks.
+- **Code0 / CodeZero VS Code extension (`frigga.code0` v2.3.9) activities — All 5 Completed:**
+  Ran a read-only full-stack review inside VS Code using CodeZero (`GPT-6.3-Astra`, `asks first` mode) covering:
+  1. **MongoDB Schema & Indexes** — Caught `assignedTo` string-vs-`ObjectId` aggregation bug (`sortBy=severity`) and 500-char reopen `reason` `ActivityLog.summary` overflow; fixed both and added ESR tie-breaker indexes.
+  2. **Express 5 + Zod Validation** — Caught root-level `'body'` error fallback on query/params, unbounded `page`, and missing `startDate > endDate` check; refined all three.
+  3. **React Incident Form A11y** — Added `aria-invalid`, `aria-describedby`, `required`, `aria-busy`, live `useWatch` character counters, higher-contrast error styling (`text-red-700 dark:text-red-400`), and inactive-assignee filtering.
+  4. **Security Review** — Tightened CSRF comparison to hex-format validation + decoded 24-byte `Buffer` `timingSafeEqual`; documented public-registration access policy, session revocation, and Redis rate-limit trade-offs.
+  5. **Automated Test Audit** — Added 9 new regression/edge-case tests (closing resolved & reopening closed, 500-char reopen reason, UTC `YYYY-MM-DD` `endDate` inclusivity, wrong vs right `currentPassword`, malformed/nonexistent/inactive `assignedTo`, `assignedTo + sortBy=severity`, inverted date range/deep page, and live character counter + `aria-describedby`).
+  Full log with exact findings, verification steps, and outcomes: [`docs/code0-experience.md`](./docs/code0-experience.md).
 
 ---
 

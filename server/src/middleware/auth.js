@@ -80,12 +80,13 @@ export async function authenticate(req, _res, next) {
 
     if (source === 'cookie' && STATE_CHANGING_METHODS.has(req.method)) {
       const headerToken = req.headers['x-csrf-token'];
+      const csrfHexPattern = /^[a-f0-9]{48}$/;
       if (
-        !headerToken ||
         typeof headerToken !== 'string' ||
-        !payload.csrf ||
-        headerToken.length !== payload.csrf.length ||
-        !crypto.timingSafeEqual(Buffer.from(headerToken), Buffer.from(payload.csrf))
+        typeof payload.csrf !== 'string' ||
+        !csrfHexPattern.test(headerToken) ||
+        !csrfHexPattern.test(payload.csrf) ||
+        !crypto.timingSafeEqual(Buffer.from(headerToken, 'hex'), Buffer.from(payload.csrf, 'hex'))
       ) {
         return next(forbidden('Invalid or missing CSRF token', 'CSRF_TOKEN_INVALID'));
       }

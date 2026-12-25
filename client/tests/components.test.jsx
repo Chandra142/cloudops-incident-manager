@@ -31,10 +31,25 @@ describe('CloudOps UI Components', () => {
 
     await user.click(screen.getByRole('button', { name: /create incident/i }));
 
-    expect(await screen.findByText(/title must be at least 5 characters/i)).toBeInTheDocument();
+    const titleError = await screen.findByText(/title must be at least 5 characters/i);
+    const titleInput = screen.getByLabelText(/incident title/i);
+    expect(titleError).toBeInTheDocument();
+    expect(titleInput).toHaveAttribute('aria-invalid', 'true');
+    expect(titleInput.getAttribute('aria-describedby')).toContain('title-error');
     expect(screen.getByText(/description must be at least 10 characters/i)).toBeInTheDocument();
     expect(screen.getByText(/affected service must be at least 2 characters/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('updates live character counts in IncidentForm as the user types', async () => {
+    const user = userEvent.setup();
+    render(<IncidentForm onSubmit={vi.fn()} />);
+
+    expect(screen.getByText('0 / 160')).toBeInTheDocument();
+    expect(screen.getByText('0 / 5000')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/incident title/i), 'Redis outage');
+    expect(screen.getByText('12 / 160')).toBeInTheDocument();
   });
 
   it('submits valid IncidentForm values cleanly', async () => {
