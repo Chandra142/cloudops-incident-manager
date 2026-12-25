@@ -64,9 +64,14 @@ Last updated: December 25, 2026
 - [ ] Link captured screenshots in `README.md` and `docs/code0-experience.md`.
 
 ### Git, GitHub & Cloud Deployment
-- [ ] Initialize Git repository (`git init`) and create commits after reviewing changes (do **not** commit `server/.env`).
-- [ ] Create GitHub repo and push (to trigger `.github/workflows/ci.yml`).
-- [ ] Provision MongoDB Atlas, deploy backend on Render (`render.yaml`), deploy frontend on Vercel (`client/vercel.json`), and verify live production URLs and cross-origin cookies.
+- [x] Initialized Git repository and pushed cleanly to public repo `https://github.com/Chandra142/cloudops-incident-manager` (no `.env` committed, no AI co-authors).
+- [x] Fixed `client/package-lock.json` (`cfbeebe`) and verified GitHub Actions CI passes (`.github/workflows/ci.yml`).
+- [x] Provisioned **MongoDB Atlas** cluster (`cloudops`).
+- [x] Deployed backend on **Render** (`https://cloudops-incident-manager-4.onrender.com`, health verified `200 ok`, `database: connected`).
+- [x] Deployed frontend on **Vercel** (`https://cloudops-incident-manager.vercel.app/`) with `/api/v1/:path*` same-origin proxy (`6c65baa`) for first-party cookies.
+- [x] Verified live production E2E cookie + CSRF + incident creation + status transition + dashboard + activity + logout flow against Atlas (temp QA records removed).
+- [x] Updated `README.md` (`d695d97`) with live demo links.
+- [ ] Optional polish: add `https://cloudops-incident-manager.vercel.app/` to GitHub **About → Website** and rotate Atlas DB password (since the initial password was pasted in chat during setup).
 - [ ] Optional hardening: plan major-version upgrades from `mongoose@8` to `9.x` and `zod@3` to `4.x` to clear `npm audit --omit=dev` advisories.
 
 ## Blockers / Notes
